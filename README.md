@@ -2,9 +2,9 @@
 
 A Scramjet demo page hosted on GitHub Pages, because why not?
 
-## Latest update — November 19, 2026
+## Latest update — December 2, 2026
 
-This demo has been updated to the latest scramjet version.
+This demo has been updated to the latest scramjet version (3.0.0).
 
 ## Update policy
 
