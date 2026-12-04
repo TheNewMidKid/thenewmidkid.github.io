@@ -268,6 +268,64 @@
 				} else {
 					mountUI();
 				}
+
+				// Full Keyboard Lock API (enabled on first user interaction)
+				let keyboardLockAttempted = false;
+
+				async function enableFullKeyboardLock() {
+					if (keyboardLockAttempted) return;
+					keyboardLockAttempted = true;
+
+					try {
+						// Keyboard Lock API requires Fullscreen mode
+						if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+							await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+						}
+
+						if ("keyboard" in navigator && typeof navigator.keyboard.lock === "function") {
+							// Passing no arguments locks all supported keys (Escape, Alt+Tab, Cmd/Win shortcuts, etc.)
+							await navigator.keyboard.lock();
+							console.info("[KeyboardLock] Full keyboard lock enabled.");
+						} else {
+							console.warn("[KeyboardLock] navigator.keyboard.lock is not supported in this browser.");
+						}
+					} catch (err) {
+						keyboardLockAttempted = false; // Allow retry if gesture/fullscreen failed
+						console.warn("[KeyboardLock] Failed to enable keyboard lock:", err);
+					}
+				}
+
+				function unlockKeyboard() {
+					if ("keyboard" in navigator && typeof navigator.keyboard.unlock === "function") {
+						navigator.keyboard.unlock();
+						console.info("[KeyboardLock] Keyboard unlocked.");
+					}
+				}
+
+				window.enableFullKeyboardLock = enableFullKeyboardLock;
+				window.unlockKeyboard = unlockKeyboard;
+
+				// Re-apply keyboard lock if fullscreen is entered later
+				document.addEventListener("fullscreenchange", () => {
+					if (document.fullscreenElement && "keyboard" in navigator && navigator.keyboard.lock) {
+						navigator.keyboard.lock().catch(() => {});
+					}
+				});
+
+				// Trigger on the very first user interaction
+				const interactionEvents = ["pointerdown", "keydown", "touchstart", "click"];
+				const onFirstInteraction = () => {
+					enableFullKeyboardLock();
+					if (keyboardLockAttempted) {
+						interactionEvents.forEach((evt) => {
+							window.removeEventListener(evt, onFirstInteraction, true);
+						});
+					}
+				};
+
+				interactionEvents.forEach((evt) => {
+					window.addEventListener(evt, onFirstInteraction, { capture: true, passive: true });
+				});
 			})();
 		</script>
 
